@@ -121,7 +121,10 @@ func (s *FileSource) DownloadArtifact(ctx context.Context, info *types.ArtifactI
 		slog.Error("FileSource.DownloadArtifact error opening file", "file", localName, "error", err)
 		return fmt.Errorf("%s: unable to open file", fileName)
 	}
-	f.Close()
+	if err := f.Close(); err != nil {
+		slog.Error("FileSource.DownloadArtifact error closing file", "file", localName, "error", err)
+		return fmt.Errorf("%s: unable to close file", fileName)
+	}
 
 	// notify observers of the downloaded artifact
 	return s.OnArtifactDownloaded(ctx, types.NewDownloadedArtifactInfo(info, localName, fileInfo.Size()))
