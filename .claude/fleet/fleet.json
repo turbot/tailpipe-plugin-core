@@ -23,8 +23,16 @@
     ]
   },
   "chores": {
-    "security-audit": { "off": true },
-    "secret-scan": { "off": true },
-    "dependabot-cant-fix": { "off": true }
+    "security-audit": {
+      "when": "tue week 3",
+      "areas": [
+        "walking and reading log files on the local file system (sources/file/file_source.go)",
+        "file source paths and layout config from partition files (sources/file/file_source_config.go)",
+        "custom table log parsing with grok, regex and delimited formats (tables/log/log_table.go)",
+        "collect request handling and custom table registration (core/plugin.go)",
+        "registry publish and release workflows (.github/workflows)"
+      ]
+    },
+    "secret-scan": { "off": true }
   }
 }
