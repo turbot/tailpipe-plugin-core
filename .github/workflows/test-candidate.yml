@@ -43,7 +43,14 @@ jobs:
         run: go test ./...
 
       # The snapshot is what the tag's publish builds, without publishing it: the plugin links no C library, so it builds on the
-      # runner's own Go, as the shared publish workflow does (`useCgo: false`).
+      # runner's own Go (the next step), as the shared publish workflow does (`useCgo: false`).
+      - name: Set up the Go the publish runs on
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          # The shared publish workflow's `go-version`, older than go.mod's toolchain: the build must switch to the `toolchain` line
+          # itself (`GOTOOLCHAIN=auto` in .goreleaser.yml), as the publish's does. Bump it with that workflow's.
+          go-version: 1.26.10
+
       - name: Build a snapshot, publishing nothing
         uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
         with:

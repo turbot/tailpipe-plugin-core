@@ -3,8 +3,9 @@
 # with the plugin's own GITHUB_TOKEN and `packages: write`, because each GHCR package is linked to its repo. It passes no secret:
 # the shared workflow uses only the job's own GITHUB_TOKEN, which a called workflow always gets.
 # The shared workflow is pinned to a commit of turbot/steampipe-workflows, not `@main`, so the key-free publish runs reviewed code.
-# The plugin links no C library (no DuckDB), so `useCgo` is false: GoReleaser runs on the runner's own Go, which takes the toolchain
-# go.mod pins, and builds static binaries (`CGO_ENABLED=0` in .goreleaser.yml). The shared workflow builds and publishes in one job, so it
+# The plugin links no C library (no DuckDB), so `useCgo` is false: GoReleaser runs on the runner's own Go (the shared workflow's
+# `go-version`, which setup-go pins with GOTOOLCHAIN=local), and `.goreleaser.yml` builds static binaries (`CGO_ENABLED=0`) with the
+# toolchain go.mod pins (`GOTOOLCHAIN=auto`). The shared workflow builds and publishes in one job, so it
 # cannot stop a bad build: the `release-binary` job of test-pr.yml and the release candidate test (test-candidate.yml) do, before the tag.
 name: Build and Deploy OCI Image
 

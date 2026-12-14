@@ -57,9 +57,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # The runner's Go is the one the shared publish workflow sets up (its `go-version`), not go.mod's toolchain: the build must switch
+      # to the `toolchain` line itself (`GOTOOLCHAIN=auto` in .goreleaser.yml), as the publish's does. Bump it with that workflow's.
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version-file: go.mod
+          go-version: 1.26.10
       # GoReleaser's `before` hook runs `go mod tidy`, and a release refuses a tree that changes.
       - run: go mod tidy -diff
       - uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
