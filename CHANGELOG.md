@@ -1,3 +1,13 @@
+## [0.3.0] - 2026-12-14
+
+### Security
+
+- Bump github.com/klauspost/compress from 1.18.7 to 1.20.2 in the go_modules group across 1 directory. (#84)
+
+### Bug fixes
+
+- Linux binaries are now static and run on any glibc, built with Go 1.26.12 and tailpipe-plugin-sdk v0.11.0. CSV and JSONL tables now need Tailpipe v0.11.0 or later. (#85)
+
 ## [0.2.11] - 2026-12-08
 
 - Recompiled plugin with tailpipe-plugin-sdk v0.10.1 and Go 1.26. (#67)
