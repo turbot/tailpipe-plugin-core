@@ -1,8 +1,11 @@
 # What a change to the Tailpipe core plugin must run and show before an agent's PR counts as done.
 #
 # Left out on purpose:
-# - `GOOS=linux` on lint, which some Go repos set: the plugin links DuckDB through cgo, and a cross
-#   build cannot compile it, so lint would fail to type-check.
+# - `GOOS=linux` on lint, which some Go repos set: it adds nothing here, because the plugin is pure Go
+#   (the release builds with cgo off) and CI's lint already runs on Linux.
+# - The release-binary check (a GoReleaser snapshot, then `go run ./tools/checkrelease`): it runs in CI
+#   (`release-binary` in test-pr.yml), and `goreleaser` is in `never_run`. `go test ./...` runs the
+#   checker's own tests.
 
 ci_is_proof: false
 

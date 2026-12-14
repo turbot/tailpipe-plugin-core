@@ -3,6 +3,11 @@
 before:
   hooks:
     - go mod tidy
+# Every build is pure Go (CGO_ENABLED=0): the plugin links no C library, so the Linux binaries are static and run
+# on any Linux whatever its glibc. tools/checkrelease fails the PR check and the release candidate test when
+# a binary is not static, is built with cgo, or is built with a Go other than go.mod's `toolchain` line.
+# `GOTOOLCHAIN=auto` is what makes the last one true: actions/setup-go (which the shared publish workflow uses)
+# exports GOTOOLCHAIN=local, so without it the build takes the runner's Go and ignores the `toolchain` line.
 builds:
   - id: tailpipe-darwin-amd64
     binary: "{{ .ProjectName }}.plugin"
@@ -11,8 +16,8 @@ builds:
     goarch:
       - amd64
     env:
-      - CC=o64-clang
-      - CXX=o64-clang++
+      - CGO_ENABLED=0
+      - GOTOOLCHAIN=auto
     flags:
       - -tags=netgo
     ldflags:
@@ -25,8 +30,8 @@ builds:
     goarch:
       - arm64
     env:
-      - CC=oa64-clang
-      - CXX=oa64-clang++
+      - CGO_ENABLED=0
+      - GOTOOLCHAIN=auto
     flags:
       - -tags=netgo
     ldflags:
@@ -39,8 +44,8 @@ builds:
     goarch:
       - arm64
     env:
-      - CC=aarch64-linux-gnu-gcc
-      - CXX=aarch64-linux-gnu-g++
+      - CGO_ENABLED=0
+      - GOTOOLCHAIN=auto
     flags:
       - -tags=netgo
     ldflags:
@@ -53,8 +58,8 @@ builds:
     goarch:
       - amd64
     env:
-      - CC=x86_64-linux-gnu-gcc
-      - CXX=x86_64-linux-gnu-g++
+      - CGO_ENABLED=0
+      - GOTOOLCHAIN=auto
     flags:
       - -tags=netgo
     ldflags:
