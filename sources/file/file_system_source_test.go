@@ -3,7 +3,9 @@ package file
 import (
 	"context"
 	"fmt"
+	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
 
 	"github.com/hashicorp/hcl/v2"
@@ -276,4 +278,69 @@ func getFileSource(ctx context.Context, t *testing.T, config *FileSourceConfig) 
 	}
 
 	return s, err
+}
+
+// THREAT-MODEL.md relies on the walk not following a link to a directory, so a link inside a configured folder
+// (or a configured path that is itself one) cannot lead the source to files outside it.
+func TestFileSource_DiscoverArtifacts_DoesNotFollowDirectoryLinks(t *testing.T) {
+	outside := t.TempDir()
+	writeTestFile(t, filepath.Join(outside, "secret.log"))
+
+	root := t.TempDir()
+	writeTestFile(t, filepath.Join(root, "inside.log"))
+	if err := os.Symlink(outside, filepath.Join(root, "link")); err != nil {
+		t.Skipf("cannot create a symbolic link here: %v", err)
+	}
+	// a configured path that is itself a link to a directory
+	rootLink := filepath.Join(t.TempDir(), "root-link")
+	if err := os.Symlink(outside, rootLink); err != nil {
+		t.Skipf("cannot create a symbolic link here: %v", err)
+	}
+
+	tests := []struct {
+		name     string
+		path     string
+		expected []string
+	}{
+		{
+			name:     "link inside the folder is not entered",
+			path:     root,
+			expected: []string{filepath.Join(root, "inside.log")},
+		},
+		{
+			name:     "configured path that is a link is not entered",
+			path:     rootLink,
+			expected: nil,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx := context_values.WithExecutionId(context.Background(), "test")
+			layout := "%{GREEDYDATA}.log"
+			config := &FileSourceConfig{
+				ArtifactSourceConfigImpl: artifact_source_config.ArtifactSourceConfigImpl{FileLayout: &layout},
+				Paths:                    []string{tt.path},
+			}
+			s, err := getFileSource(ctx, t, config)
+			if err != nil {
+				t.Fatalf("failed to get file source")
+			}
+			var observer testObserver
+			_ = s.AddObserver(&observer)
+
+			if err := s.DiscoverArtifacts(ctx); err != nil {
+				t.Fatalf("DiscoverArtifacts() error = %v", err)
+			}
+			if !reflect.DeepEqual(observer.Artifacts, tt.expected) {
+				t.Errorf("DiscoverArtifacts() found %v, want %v", observer.Artifacts, tt.expected)
+			}
+		})
+	}
+}
+
+func writeTestFile(t *testing.T, path string) {
+	t.Helper()
+	if err := os.WriteFile(path, []byte("line\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 }
