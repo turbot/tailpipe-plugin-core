@@ -6,6 +6,7 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/turbot/tailpipe-plugin-sdk/grpc/proto"
 )
@@ -29,19 +30,40 @@ func grokData(name, layout string) *proto.FormatData {
 	return formatData("grok", name, "layout = \""+strings.ReplaceAll(layout, "%{", "%%{")+"\"\n")
 }
 
+// describeWithin describes the formats on a plugin and waits at most the deadline for the answer: a
+// plugin that never answers is a failed test, not a test run that never ends.
+func describeWithin(t *testing.T, p *Plugin, formats ...*proto.FormatData) *proto.DescribeResponse {
+	t.Helper()
+	type answer struct {
+		resp *proto.DescribeResponse
+		err  error
+	}
+	done := make(chan answer, 1)
+	go func() {
+		resp, err := p.Describe(context.Background(), &proto.DescribeRequest{CustomFormats: formats})
+		// the crash this guards against was heap corruption that the garbage collector found: make it run
+		runtime.GC()
+		done <- answer{resp, err}
+	}()
+	select {
+	case a := <-done:
+		if a.err != nil {
+			t.Fatalf("Describe returned an error: %v", a.err)
+		}
+		return a.resp
+	case <-time.After(20 * time.Second):
+		t.Fatalf("Describe did not answer within 20s")
+		return nil
+	}
+}
+
 func describe(t *testing.T, formats ...*proto.FormatData) *proto.DescribeResponse {
 	t.Helper()
 	p, err := NewPlugin()
 	if err != nil {
 		t.Fatalf("NewPlugin returned an error: %v", err)
 	}
-	resp, err := p.Describe(context.Background(), &proto.DescribeRequest{CustomFormats: formats})
-	if err != nil {
-		t.Fatalf("Describe returned an error: %v", err)
-	}
-	// the crash this guards against was heap corruption that the garbage collector found: make it run
-	runtime.GC()
-	return resp
+	return describeWithin(t, p.(*Plugin), formats...)
 }
 
 // A custom grok format is described with its type, name, layout and the regex the layout compiles to.
@@ -122,12 +144,7 @@ func TestDescribeAfterGrokFormat(t *testing.T) {
 		{"grok.app", grokLayout, grokData("app", grokLayout)},
 	}
 	for _, step := range steps {
-		resp, err := p.Describe(context.Background(), &proto.DescribeRequest{CustomFormats: []*proto.FormatData{step.data}})
-		if err != nil {
-			t.Fatalf("describing %s returned an error: %v", step.full, err)
-		}
-		// the crash was heap corruption that the garbage collector found: make it run each time
-		runtime.GC()
+		resp := describeWithin(t, p.(*Plugin), step.data)
 		got := resp.CustomFormats[step.full]
 		if got == nil {
 			t.Fatalf("%s is not in the described formats: %v", step.full, resp.CustomFormats)
