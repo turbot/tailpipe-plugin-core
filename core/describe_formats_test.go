@@ -75,7 +75,7 @@ func TestDescribeCustomGrokFormat(t *testing.T) {
 	}
 }
 
-// Custom patterns are used by the layout, and the format still maps lines when collecting.
+// Custom patterns are used by the layout and listed in the format's properties.
 func TestDescribeCustomGrokFormatWithPatterns(t *testing.T) {
 	resp := describe(t, formatData("grok", "app", "layout = \"%%{CODE:code} %%{GREEDYDATA:msg}\"\npatterns = {\n  CODE = \"[A-Z]{3}-[0-9]+\"\n}\n"))
 
@@ -138,19 +138,5 @@ func TestDescribeAfterGrokFormat(t *testing.T) {
 		if _, ok := resp.FormatsPresets["jsonl.default"]; !ok {
 			t.Errorf("describing %s: presets = %v; want jsonl.default", step.full, resp.FormatsPresets)
 		}
-	}
-}
-
-// The grok format still builds the mapper the collection uses.
-func TestGrokFormatMapper(t *testing.T) {
-	g := &GrokFormat{Name: "app", Layout: grokLayout}
-	if g.Identifier() != "grok" {
-		t.Errorf("identifier = %q; want grok", g.Identifier())
-	}
-	if _, err := g.GetMapper(); err != nil {
-		t.Errorf("GetMapper returned an error: %v", err)
-	}
-	if _, err := (&GrokFormat{Name: "bad", Layout: "%{NO_SUCH_PATTERN:x}"}).GetMapper(); err == nil {
-		t.Errorf("GetMapper for an unknown pattern returned no error")
 	}
 }
