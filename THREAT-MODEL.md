@@ -16,7 +16,7 @@ The plugin is one Go binary. The Tailpipe CLI starts it as a child process, and 
 
 ### 1. Partition config, written by the local user
 
-The `paths`, `file_layout` and `patterns` of a partition come from the user's own config files. The config is trusted as much as the user is: the plugin does not defend the user against their own settings. It does keep a sloppy setting from reaching further than it says.
+The `paths`, `file_layout` and `patterns` of a partition come from the user's own config files. The config is trusted as much as the user is: the plugin does not defend the user against their own settings.
 
 - **Paths** are made absolute (`filepath.Abs` in `FileSource.Init`), and `FileSourceConfig.Validate` requires each to be an existing directory (`utils.IsValidDir`).
 - **The walk** uses `filepath.WalkDir`, which does not follow symbolic links to directories. A link to a directory inside a configured folder is listed, not entered, and a configured path that is itself a link to a directory is not entered either (`TestFileSource_DiscoverArtifacts_DoesNotFollowDirectoryLinks`).
