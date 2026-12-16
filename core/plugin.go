@@ -24,7 +24,8 @@ func init() {
 
 	// register formats - these are actually defined in the sdk so other plugins can use them as default -
 	// but we register them as ours
-	table.RegisterFormat[*sdkformats.Grok]()
+	// grok is our own type: the SDK one cannot report its regex without crashing (see GrokFormat)
+	table.RegisterFormat[*GrokFormat]()
 	table.RegisterFormat[*sdkformats.Regex]()
 	table.RegisterFormat[*sdkformats.Delimited]()
 	table.RegisterFormat[*sdkformats.JsonLines]()
