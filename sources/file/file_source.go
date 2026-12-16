@@ -77,6 +77,12 @@ func (s *FileSource) DiscoverArtifacts(ctx context.Context) error {
 			if err != nil {
 				return err
 			}
+			// read only regular files: a link (which may point outside the configured folders), a device or a
+			// pipe is never collected. WalkDir does not follow a link to a directory, so neither is entered.
+			if !d.IsDir() && !d.Type().IsRegular() {
+				slog.Warn("FileSource.DiscoverArtifacts skipping entry that is not a regular file", "path", targetPath, "type", d.Type().String())
+				return nil
+			}
 			return s.WalkNode(ctx, targetPath, basePath, optionalLayouts, d.IsDir(), g, filterMap)
 		})
 		if err != nil {
@@ -109,10 +115,15 @@ func (s *FileSource) DownloadArtifact(ctx context.Context, info *types.ArtifactI
 	fileName := filepath.Base(localName)
 
 	// ensure file exists (this check can pass without error even if we cannot read the file)
-	fileInfo, err := os.Stat(localName)
+	// Lstat, not Stat: a link is not followed, so one put in place of the file since discovery is refused below
+	fileInfo, err := os.Lstat(localName)
 	if err != nil {
 		slog.Error("FileSource.DownloadArtifact error obtaining file info", "file", localName, "error", err)
 		return fmt.Errorf("%s: unable to obtain file info", fileName)
+	}
+	if !fileInfo.Mode().IsRegular() {
+		slog.Warn("FileSource.DownloadArtifact refusing file that is not a regular file", "file", localName, "type", fileInfo.Mode().Type().String())
+		return fmt.Errorf("%s: not a regular file", fileName)
 	}
 
 	// ensure we can read the file
