@@ -1,3 +1,13 @@
+## [0.4.0] - 2026-12-22
+
+### Security
+
+- The file source now collects only regular files in its configured folders; a link to a file, a named pipe or a device there is skipped and logged. (#98)
+
+### Bug fixes
+
+- `tailpipe format show` for a custom grok format no longer ends the core plugin process; the format is now described correctly. (#96)
+
 ## [0.3.0] - 2026-12-14
 
 ### Security
